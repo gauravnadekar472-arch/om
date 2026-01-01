@@ -1,7 +1,6 @@
 // ================= CONFIG =================
-const CHAT_API_URL = "https://facek.onrender.com/api/chat";
-const IMAGE_API_URL = "https://facek.onrender.com/api/image";
-
+const CHAT_API_URL = "https://suuuu-1.onrender.com/api/chat";
+const IMAGE_API_URL = "https://suuuu-1.onrender.com/api/image";
 
 // ================= ELEMENTS =================
 const menuBtn = document.getElementById("menuBtn");
