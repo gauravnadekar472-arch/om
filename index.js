@@ -1,6 +1,7 @@
 // ================= CONFIG =================
-const CHAT_API_URL = "https://neweagle.onrender.com/api/chat";
-const IMAGE_API_URL = "https://neweagle.onrender.com/api/image";
+const CHAT_API_URL = "https://facek.onrender.com/api/chat";
+const IMAGE_API_URL = "https://facek.onrender.com/api/image";
+
 
 // ================= ELEMENTS =================
 const menuBtn = document.getElementById("menuBtn");
@@ -209,9 +210,12 @@ profileBtn.onclick = (e) => {
 };
 
 // ================= EVENTS =================
-sendBtn.onclick=sendMessage;
-userInput.addEventListener("keydown",e=>{ if(e.key==="Enter") sendMessage(); });
-searchChats.oninput=e=>renderChatList(e.target.value);
+userInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();   // 🔥 repeat rokta hai
+    sendMessage();
+  }
+});
 
 // ================= INIT =================
 renderChatList();
