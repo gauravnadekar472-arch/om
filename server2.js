@@ -6,21 +6,27 @@ import fetch from "node-fetch";
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 10000;
+const PORT = process.env.PORT || 3000;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
-// 🔴 API KEY CHECK
 if (!OPENAI_API_KEY) {
   console.error("❌ OPENAI_API_KEY missing");
   process.exit(1);
 }
 
-// ⚡ FAST MIDDLEWARE
-app.use(express.json({ limit: "1mb" }));
-app.use(cors({
-  origin: "*", // Netlify + testing dono allow
-  methods: ["GET", "POST"],
-}));
+// 🔥 BODY PARSER
+app.use(express.json());
+
+// 🔥 CORS — FINAL, NO BS
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "https://ts-eagleai.netlify.app");
+  res.header("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200);
+  }
+  next();
+});
 
 // ================= ROOT =================
 app.get("/", (req, res) => {
@@ -30,19 +36,15 @@ app.get("/", (req, res) => {
 // ================= CHAT =================
 app.post("/api/chat", async (req, res) => {
   try {
-    const message = req.body?.message;
+    const { message } = req.body;
     if (!message) {
       return res.status(400).json({ reply: "Message missing" });
     }
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000); // ⏱️ timeout
 
     const response = await fetch(
       "https://api.openai.com/v1/chat/completions",
       {
         method: "POST",
-        signal: controller.signal,
         headers: {
           "Authorization": `Bearer ${OPENAI_API_KEY}`,
           "Content-Type": "application/json"
@@ -50,7 +52,7 @@ app.post("/api/chat", async (req, res) => {
         body: JSON.stringify({
           model: "gpt-3.5-turbo",
           messages: [
-            { role: "system", content: "You are EagleAI. Reply short & fast." },
+            { role: "system", content: "You are EagleAI. Reply clearly." },
             { role: "user", content: message }
           ],
           temperature: 0.5,
@@ -58,8 +60,6 @@ app.post("/api/chat", async (req, res) => {
         })
       }
     );
-
-    clearTimeout(timeout);
 
     const data = await response.json();
 
@@ -69,49 +69,12 @@ app.post("/api/chat", async (req, res) => {
     }
 
     res.json({
-      reply: data.choices[0].message.content.trim()
+      reply: data.choices[0].message.content
     });
 
   } catch (err) {
-    console.error("❌ CHAT ERROR:", err.message);
+    console.error("❌ CHAT ERROR:", err);
     res.status(500).json({ reply: "Server error" });
-  }
-});
-
-// ================= IMAGE =================
-app.post("/api/image", async (req, res) => {
-  try {
-    const prompt = req.body?.prompt;
-    if (!prompt) return res.status(400).json({ error: "Prompt missing" });
-
-    const response = await fetch(
-      "https://api.openai.com/v1/images/generations",
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${OPENAI_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: "gpt-image-1",
-          prompt,
-          size: "512x512"
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    if (!data?.data?.length) {
-      console.error("❌ Image error:", data);
-      return res.status(500).json({ error: "Image failed" });
-    }
-
-    res.json({ url: data.data[0].url });
-
-  } catch (err) {
-    console.error("❌ IMAGE ERROR:", err.message);
-    res.status(500).json({ error: "Image error" });
   }
 });
 
